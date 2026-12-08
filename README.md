@@ -6,6 +6,8 @@
 
 MLOps (AIMLCZG523) Assignment 01. This repo trains a classifier on the **UCI Heart Disease (Cleveland)** dataset, tracks the experiments in **MLflow**, and serves the model from a **FastAPI** app in a **Docker** image. The image is deployed with **Helm** to a local **Kubernetes (kind)** cluster behind an **Ingress**. **GitHub Actions** runs CI/CD, and **Prometheus + Grafana** handle monitoring.
 
+🎥 **Video walkthrough:** https://youtu.be/TpHhHh6XtAA
+
 ![architecture](reports/figures/architecture.png)
 
 | Item | Where |
@@ -23,6 +25,7 @@ MLOps (AIMLCZG523) Assignment 01. This repo trains a classifier on the **UCI Hea
 | Monitoring | `monitoring/` (Prometheus config, Grafana dashboard) |
 | Screenshots | `screenshots/` |
 | Report | `docs/REPORT.md`, `docs/MLOps_Assignment01_Report.docx` / `.pdf` |
+| Video walkthrough | https://youtu.be/TpHhHh6XtAA |
 
 ---
 

@@ -6,6 +6,7 @@ date: "December 2026"
 ---
 
 - **Code repository:** <https://github.com/shivam2003-dev/heart-disease-mlops>
+- **Video walkthrough:** <https://youtu.be/TpHhHh6XtAA>
 - **CI/CD runs:** <https://github.com/shivam2003-dev/heart-disease-mlops/actions>
 - **API access:** local Kubernetes (kind) Ingress at `http://localhost:8088` (see §8 for the steps to reproduce)
 
@@ -187,4 +188,4 @@ In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow 
 
 **Possible future enhancements (beyond the assignment scope).** All nine assignment tasks are implemented and verified above. If this system went to real production, natural extensions would be: training on all four UCI sites, probability calibration, Prometheus alert rules on the drift panel, automated MLflow registry promotion from CI, and blue/green or canary rollouts (Argo Rollouts) on top of the Argo CD GitOps setup.
 
-**Deliverables index.** Code in `src/` and `api/`; Dockerfile and docker-compose; `requirements*.txt`; data and the download script in `data/`; notebooks in `notebooks/`; `tests/`; `.github/workflows/ci.yml`; `k8s/`, `helm/` and `argocd/`; `screenshots/`; this report in `docs/`; and the pipeline video, `docs/pipeline_demo.mp4`.
+**Deliverables index.** Code in `src/` and `api/`; Dockerfile and docker-compose; `requirements*.txt`; data and the download script in `data/`; notebooks in `notebooks/`; `tests/`; `.github/workflows/ci.yml`; `k8s/`, `helm/` and `argocd/`; `screenshots/`; this report in `docs/`; and the pipeline video walkthrough at <https://youtu.be/TpHhHh6XtAA>.
