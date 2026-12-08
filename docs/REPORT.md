@@ -61,15 +61,15 @@ The cleaned dataset is saved to `data/processed/heart_clean.csv`.
 
 All figures come from `python -m heartml.eda` (also run in `notebooks/01_eda.ipynb` and in CI), so they are regenerated exactly on every run.
 
-![Class balance: 164 without disease (54 %) and 139 with disease (46 %)](../reports/figures/eda_class_balance.png){width=95%}
+![Class balance: 164 without disease (54 %) and 139 with disease (46 %)](../reports/figures/eda_class_balance.png){width=58%}
 
 The classes are close to balanced (54/46), so I used **stratified** splits and folds rather than resampling. For Logistic Regression, `class_weight="balanced"` was added as a tunable option.
 
-![Numeric distributions by class](../reports/figures/eda_numeric_hist.png){width=100%}
+![Numeric distributions by class](../reports/figures/eda_numeric_hist.png){width=78%}
 
-![Correlation heatmap](../reports/figures/eda_correlation.png){width=62%}
+![Correlation heatmap](../reports/figures/eda_correlation.png){width=46%}
 
-![Disease rate by categorical feature](../reports/figures/eda_categorical_rates.png){width=100%}
+![Disease rate by categorical feature](../reports/figures/eda_categorical_rates.png){width=82%}
 
 **Findings that shaped the features:**
 
@@ -112,9 +112,9 @@ There is a stratified 80/20 hold-out split (seed 2003). On the 80 % part, `GridS
 | Random Forest (400, depth 5, leaf 5, sqrt) | – | – | – | 0.919 | 0.873 | 0.787 |
 | Gradient Boosting (200, lr 0.03, depth 3, sub 0.8) | – | – | – | 0.916 | 0.848 | 0.820 |
 
-![Model comparison](../reports/figures/model_comparison.png){width=80%}
+![Model comparison](../reports/figures/model_comparison.png){width=55%}
 
-![Logistic Regression hold-out diagnostics: ROC, PR, confusion matrix](../reports/figures/diagnostics_logreg.png){width=100%}
+![Logistic Regression hold-out diagnostics: ROC, PR, confusion matrix](../reports/figures/diagnostics_logreg.png){width=82%}
 
 **Selection.** All three families perform within 0.01 CV ROC-AUC of each other, which is expected for 303 rows. I chose the **regularised Logistic Regression** for four reasons:
 (i) it has the best CV and hold-out ROC-AUC;
@@ -131,11 +131,9 @@ Gradient Boosting has the highest hold-out *accuracy* at the 0.5 threshold, but 
 * **Nested child run per grid candidate** with its parameters and the CV mean ± std of each metric. That is 88 child runs per training.
 * The winner is **registered** as `heart-disease-classifier` (versioned).
 
-![MLflow experiment: parent runs with nested candidates](../screenshots/03_mlflow_experiment_runs.png){width=100%}
+![](../screenshots/03_mlflow_experiment_runs.png){width=49%} ![](../screenshots/05_mlflow_run_artifacts.png){width=49%}
 
-![Best run artifacts: MLflow model, signature, plots, CV results](../screenshots/05_mlflow_run_artifacts.png){width=100%}
-
-![Comparing the three model families in MLflow](../screenshots/07_mlflow_compare_models.png){width=100%}
+*MLflow: left, parent runs with nested candidates; right, best-run artifacts (model, signature, plots, CV results) and registered model.*
 
 In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow artifact, so every pipeline run's experiments can be downloaded and opened with `mlflow ui`.
 
@@ -150,7 +148,6 @@ In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow 
 
 **Tests (29, pytest):** `tests/test_data.py` covers target binarisation, duplicate removal, range clipping, immutability of the input and the missing-file error. `test_features.py` checks the engineered feature values, NaN propagation, the absence of NaN after preprocessing, the scaling, unseen categories and feature names. `test_model.py` covers metrics, the probability contract, missing optional inputs and joblib round-trip equality. `test_api.py` covers health and readiness, prediction, 422 validation errors, batch, Prometheus exposition, and 503 when no model is loaded. `test_train.py` runs an end-to-end training run on synthetic data inside a temporary sandbox.
 
-![pytest: 29 tests passing, with coverage](../screenshots/01_pytest_unit_tests.png){width=70%}
 
 **GitHub Actions (`.github/workflows/ci.yml`)** runs on push, pull request and manual dispatch:
 
@@ -162,33 +159,31 @@ In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow 
 | 4 Docker | Buildx build (GHA cache), run the container, `/ready`, assert the `/predict` contract, assert that invalid input returns 422, push to GHCR on `main` | build or smoke failure | smoke.json, container.log |
 | 5 K8s validate | `helm lint`, `helm template`, `kubeconform -strict` on all manifests | invalid manifest | – |
 
-![GitHub Actions run: all jobs green](../screenshots/08_github_actions_run.png){width=100%}
+![](../screenshots/01_pytest_unit_tests.png){width=38%} ![](../screenshots/08_github_actions_run.png){width=60%}
+
+*Left: pytest, 29 tests passing with coverage. Right: GitHub Actions run with all five jobs green and 6 uploaded artifacts.*
 
 # 9. Containerisation and production deployment
 
 **Docker.** A multi-stage build: the builder stage compiles wheels, and the runtime stage is `python:3.11-slim`. It installs those wheels through a bind mount (so they do not stay in a layer), runs as a non-root UID 10001, has a `HEALTHCHECK` on `/health`, and uses a single uvicorn worker per container so Prometheus counters stay consistent. Kubernetes handles scaling instead.
 
-![Docker build, run and /predict from the container](../screenshots/09_docker_build_run.png){width=100%}
+![Docker build, run and /predict from the container](../screenshots/09_docker_build_run.png){width=80%}
 
 **API contract.** `POST /predict` takes one JSON patient record, validated by Pydantic with clinical ranges (for example age 18 to 100). `ca` and `thal` are nullable. The response is `{prediction, label, probability_disease, confidence, risk_band}`, where confidence is the probability of the predicted class.
 
 **Kubernetes.** The cluster is a local **kind** cluster (Kubernetes v1.36) with **ingress-nginx** and metrics-server. The app is deployed with the **Helm chart** `helm/heart-disease-api`, which contains a ConfigMap, a Deployment (2 replicas, RollingUpdate with maxUnavailable 0, readiness probe on `/ready`, liveness probe on `/health`, resource requests and limits, read-only root FS, all capabilities dropped, Prometheus scrape annotations), a ClusterIP Service, an **Ingress**, an HPA (2 to 5 pods at 70 % CPU) and an optional LoadBalancer Service for cloud clusters. Equivalent plain manifests are in `k8s/app/`. Everything is automated by `scripts/deploy_kind.sh`, which uses an isolated kubeconfig.
 
-![Cluster state: Helm release, 2/2 pods, Service, Ingress, HPA, monitoring](../screenshots/10_k8s_deployment_status.png){width=100%}
+![Cluster state: Helm release, 2/2 pods, Service, Ingress, HPA, monitoring](../screenshots/10_k8s_deployment_status.png){width=72%}
 
-![Endpoint verification through the Ingress](../screenshots/11_k8s_ingress_predict_curl.png){width=80%}
-
-![Swagger UI served through the Ingress](../screenshots/12_fastapi_swagger_docs.png){width=85%}
+![Endpoint verification through the Ingress](../screenshots/11_k8s_ingress_predict_curl.png){width=55%}
 
 **Access instructions (local testing):** `./scripts/deploy_kind.sh`, then `curl -X POST localhost:8088/predict -H 'content-type: application/json' -d @sample_input.json`. The same chart deploys to EKS, GKE or AKS with `--set image.repository=ghcr.io/shivam2003-dev/heart-disease-api --set loadBalancer.enabled=true`.
 
 **GitOps with Argo CD.** After the first Helm install, ownership of the release moves to **Argo CD**, which runs in the same kind cluster. Two `Application` objects (`argocd/`) track this GitHub repository: `heart-api` renders the Helm chart from `helm/heart-disease-api` on `main`, and `heart-monitoring` applies `k8s/monitoring`. Automated sync is enabled with `prune` (resources deleted from git are deleted from the cluster) and `selfHeal` (manual `kubectl` drift is reverted). This closes the CD loop: CI builds and pushes the image, and a commit to the chart is the deployment. To test self-heal, I made two manual changes outside git: I set `LOG_LEVEL=DEBUG` in the ConfigMap and deleted the `heart-api` Service. Argo CD detected the drift, recreated the Service and reset the ConfigMap to the value in git without any manual step.
 
-![Argo CD: both applications Synced and Healthy](../screenshots/17_argocd_applications.png){width=100%}
+![Argo CD resource tree for heart-api (Helm chart from GitHub)](../screenshots/18_argocd_heart_api_tree.png){width=72%}
 
-![Argo CD resource tree for heart-api (Helm chart from GitHub)](../screenshots/18_argocd_heart_api_tree.png){width=100%}
-
-![Self-heal test: manual drift reverted to the git state](../screenshots/19_argocd_selfheal.png){width=85%}
+![Self-heal test: manual drift reverted to the git state](../screenshots/19_argocd_selfheal.png){width=62%}
 
 # 10. Monitoring and logging
 
@@ -197,15 +192,15 @@ In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow 
 * **Prometheus** runs in the cluster and uses Kubernetes **pod service discovery** with the scrape annotations, so each replica is scraped separately and counters are not mixed up behind the Service.
 * **Grafana** is provisioned automatically with the datasource and the dashboard *Heart Disease API: Live Monitoring*. It shows total predictions, req/s, p95 latency, error rate, traffic by path and status, p50/p95/p99 latency, predictions by label, and the **mean predicted P(disease)**, a simple prediction-drift signal: a sustained shift means the incoming patient population has changed.
 
-![Structured JSON request logs from a pod](../screenshots/13_api_request_logs.png){width=100%}
+![Structured JSON request logs from a pod](../screenshots/13_api_request_logs.png){width=82%}
 
-![Prometheus discovering and scraping both API pods](../screenshots/14_prometheus_targets.png){width=90%}
+![Prometheus discovering and scraping both API pods](../screenshots/14_prometheus_targets.png){width=60%}
 
-![Grafana dashboard under synthetic load (5 % deliberately invalid requests)](../screenshots/16_grafana_dashboard.png){width=100%}
+![Grafana dashboard under synthetic load (5 % deliberately invalid requests)](../screenshots/16_grafana_dashboard.png){width=80%}
 
 # 11. Architecture and limitations
 
-![End-to-end architecture](../reports/figures/architecture.png){width=100%}
+![End-to-end architecture](../reports/figures/architecture.png){width=88%}
 
 **Limitations.** 303 patients from a single hospital (Cleveland, 1988) is a small dataset, and the hold-out metrics have wide confidence intervals (± about 0.08 ROC-AUC). The model is a risk-ranking aid, not a diagnostic device. The 0.5 threshold is a default; a screening deployment would lower it to favour recall.
 
