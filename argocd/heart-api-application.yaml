@@ -1,0 +1,36 @@
+# Argo CD Application: GitOps deployment of the Helm chart straight from GitHub.
+# Any commit to main that changes helm/heart-disease-api is synced to the cluster automatically.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: heart-api
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: heart-disease-mlops
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/shivam2003-dev/heart-disease-mlops.git
+    targetRevision: main
+    path: helm/heart-disease-api
+    helm:
+      releaseName: heart
+      valuesObject:
+        image:
+          repository: ghcr.io/shivam2003-dev/heart-disease-api
+          tag: "1.0.0"
+          pullPolicy: IfNotPresent
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: heart-mlops
+  syncPolicy:
+    automated:
+      prune: true      # delete resources removed from git
+      selfHeal: true   # revert manual kubectl drift
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

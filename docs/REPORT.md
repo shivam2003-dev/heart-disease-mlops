@@ -158,6 +158,14 @@ In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow 
 
 **Access instructions (local testing):** `./scripts/deploy_kind.sh`, then `curl -X POST localhost:8088/predict -H 'content-type: application/json' -d @sample_input.json`. The same chart deploys to EKS, GKE or AKS with `--set image.repository=ghcr.io/shivam2003-dev/heart-disease-api --set loadBalancer.enabled=true`.
 
+**GitOps with Argo CD.** After the first Helm install, ownership of the release moves to **Argo CD**, which runs in the same kind cluster. Two `Application` objects (`argocd/`) track this GitHub repository: `heart-api` renders the Helm chart from `helm/heart-disease-api` on `main`, and `heart-monitoring` applies `k8s/monitoring`. Automated sync is enabled with `prune` (resources deleted from git are deleted from the cluster) and `selfHeal` (manual `kubectl` drift is reverted). This closes the CD loop: CI builds and pushes the image, and a commit to the chart is the deployment. To test self-heal, I made two manual changes outside git: I set `LOG_LEVEL=DEBUG` in the ConfigMap and deleted the `heart-api` Service. Argo CD detected the drift, recreated the Service and reset the ConfigMap to the value in git without any manual step.
+
+![Argo CD: both applications Synced and Healthy](../screenshots/17_argocd_applications.png){width=100%}
+
+![Argo CD resource tree for heart-api (Helm chart from GitHub)](../screenshots/18_argocd_heart_api_tree.png){width=100%}
+
+![Self-heal test: manual drift reverted to the git state](../screenshots/19_argocd_selfheal.png){width=85%}
+
 # 9. Monitoring and logging
 
 * **Logging:** an HTTP middleware writes one structured **JSON log line per request** (request id, method, path, status, latency in ms, client) and one per prediction (label and probability). It also returns the `x-request-id` header for tracing. Logs go to stdout, where `kubectl logs` and any cluster log shipper can collect them.
@@ -177,6 +185,6 @@ In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow 
 
 **Limitations.** 303 patients from a single hospital (Cleveland, 1988) is a small dataset, and the hold-out metrics have wide confidence intervals (± about 0.08 ROC-AUC). The model is a risk-ranking aid, not a diagnostic device. The 0.5 threshold is a default; a screening deployment would lower it to favour recall.
 
-**Possible future enhancements (beyond the assignment scope).** All nine assignment tasks are implemented and verified above. If this system went to real production, natural extensions would be: training on all four UCI sites, probability calibration, Prometheus alert rules on the drift panel, automated MLflow registry promotion from CI, and GitOps deployment with Argo CD.
+**Possible future enhancements (beyond the assignment scope).** All nine assignment tasks are implemented and verified above. If this system went to real production, natural extensions would be: training on all four UCI sites, probability calibration, Prometheus alert rules on the drift panel, automated MLflow registry promotion from CI, and blue/green or canary rollouts (Argo Rollouts) on top of the Argo CD GitOps setup.
 
-**Deliverables index.** Code in `src/` and `api/`; Dockerfile and docker-compose; `requirements*.txt`; data and the download script in `data/`; notebooks in `notebooks/`; `tests/`; `.github/workflows/ci.yml`; `k8s/` and `helm/`; `screenshots/`; this report in `docs/`; and the pipeline video, `docs/pipeline_demo.mp4`.
+**Deliverables index.** Code in `src/` and `api/`; Dockerfile and docker-compose; `requirements*.txt`; data and the download script in `data/`; notebooks in `notebooks/`; `tests/`; `.github/workflows/ci.yml`; `k8s/`, `helm/` and `argocd/`; `screenshots/`; this report in `docs/`; and the pipeline video, `docs/pipeline_demo.mp4`.

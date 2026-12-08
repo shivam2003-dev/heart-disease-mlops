@@ -19,6 +19,7 @@ MLOps (AIMLCZG523) Assignment 01. This repo trains a classifier on the **UCI Hea
 | CI/CD | `.github/workflows/ci.yml` |
 | Container | `Dockerfile`, `docker-compose.yml` |
 | Kubernetes manifests and Helm chart | `k8s/`, `helm/heart-disease-api/` |
+| GitOps (Argo CD Applications) | `argocd/` |
 | Monitoring | `monitoring/` (Prometheus config, Grafana dashboard) |
 | Screenshots | `screenshots/` |
 | Report | `docs/REPORT.md`, `docs/MLOps_Assignment01_Report.docx` / `.pdf` |
@@ -96,7 +97,16 @@ The script uses its own kubeconfig (`.kube/kind-heart.yaml`) and does not touch 
 
 Plain manifests are also in `k8s/app/` (`kubectl apply -f k8s/app/`). They include a `LoadBalancer` Service for cloud clusters (EKS/GKE/AKS). In the Helm chart, set `loadBalancer.enabled=true` to get the same.
 
-## 6. Results
+## 6. GitOps with Argo CD
+
+```bash
+./scripts/deploy_argocd.sh      # installs Argo CD, hands the Helm release over to Argo CD
+kubectl -n argocd port-forward svc/argocd-server 8443:443    # UI at https://localhost:8443 (user admin)
+```
+
+`argocd/heart-api-application.yaml` points Argo CD at `helm/heart-disease-api` on `main` in this repo, and `argocd/monitoring-application.yaml` points it at `k8s/monitoring`. Auto-sync is on, with `prune` and `selfHeal`. A commit to the chart rolls out to the cluster on its own, and any manual `kubectl` change is reverted to match git.
+
+## 7. Results
 
 | Model | CV ROC-AUC (5-fold) | Hold-out ROC-AUC | Hold-out accuracy |
 |---|---|---|---|
