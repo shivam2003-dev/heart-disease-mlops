@@ -8,7 +8,7 @@ date: "December 2026"
 - **Code repository:** <https://github.com/shivam2003-dev/heart-disease-mlops>
 - **Video walkthrough:** <https://youtu.be/TpHhHh6XtAA>
 - **CI/CD runs:** <https://github.com/shivam2003-dev/heart-disease-mlops/actions>
-- **API access:** local Kubernetes (kind) Ingress at `http://localhost:8088` (see §8 for the steps to reproduce)
+- **API access:** local Kubernetes (kind) Ingress at `http://localhost:8088` (see §2 for setup and §9 for deployment)
 
 # 1. Problem and approach
 
@@ -18,7 +18,30 @@ The task is to predict whether a patient has heart disease from 13 routine clini
 2. **Every experiment is recorded.** Each hyper-parameter candidate becomes its own MLflow run (182 runs across two full trainings). Model choice is a documented, queryable decision, not a guess.
 3. **The pipeline gates itself.** CI fails on lint errors, failing tests, a model below a quality threshold (CV ROC-AUC < 0.85), a container that does not answer `/predict` correctly, or invalid Kubernetes manifests.
 
-# 2. Data acquisition and cleaning
+# 2. Setup and installation instructions
+
+Requirements: Python 3.11, Docker, and for deployment `kind` (a local Kubernetes cluster that runs in Docker, like Minikube or Docker Desktop Kubernetes), `kubectl` and `helm`.
+
+```bash
+git clone https://github.com/shivam2003-dev/heart-disease-mlops.git && cd heart-disease-mlops
+python3.11 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt && export PYTHONPATH=src:.
+
+python data/download_data.py        # 1. get the data
+python -m heartml.eda               # 2. EDA figures -> reports/figures/
+python -m heartml.train             # 3. train + tune + log to MLflow
+mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5500
+pytest && ruff check .              # 4. tests + lint
+
+docker build -t heart-disease-api:1.0.0 .            # 5. container
+docker run -p 8000:8000 heart-disease-api:1.0.0
+curl -X POST localhost:8000/predict -H 'content-type: application/json' -d @sample_input.json
+
+./scripts/deploy_kind.sh            # 6. Kubernetes + Ingress + Prometheus + Grafana
+./scripts/deploy_argocd.sh          # 7. hand deployment over to Argo CD (GitOps)
+```
+
+# 3. Data acquisition and cleaning
 
 **Source:** UCI Machine Learning Repository, *Heart Disease*, file `processed.cleveland.data` (303 patients, 13 features and a severity label `num` from 0 to 4). `data/download_data.py` downloads the file, records its SHA-256, applies the UCI column names, converts the `?` markers to NaN and writes `data/raw/heart_cleveland.csv`. CI runs the same script and falls back to the committed copy if UCI is unreachable.
 
@@ -34,7 +57,7 @@ Cleaning (`heartml.data.clean`):
 
 The cleaned dataset is saved to `data/processed/heart_clean.csv`.
 
-# 3. Exploratory data analysis
+# 4. Exploratory data analysis
 
 All figures come from `python -m heartml.eda` (also run in `notebooks/01_eda.ipynb` and in CI), so they are regenerated exactly on every run.
 
@@ -56,9 +79,9 @@ The classes are close to balanced (54/46), so I used **stratified** splits and f
 * `cp`, `thal`, `slope` and `restecg` are **nominal** codes, so ordinal treatment would be wrong.
 * The boxplots show a few high cholesterol (564) and `oldpeak` values. They are plausible clinically and were kept.
 
-# 4. Feature engineering and model development
+# 5. Feature engineering and model development
 
-## 4.1 Features
+## 5.1 Features
 
 A custom transformer, `ClinicalFeatures`, adds four derived features. It sits inside the pipeline, so the API only needs the 13 raw inputs:
 
@@ -71,7 +94,7 @@ A custom transformer, `ClinicalFeatures`, adds four derived features. It sits in
 
 After that, a `ColumnTransformer` applies **median imputation and StandardScaler** to the 10 numeric features, and **most-frequent imputation and OneHotEncoder(handle_unknown="ignore")** to the 7 categorical ones. The result is 29 model inputs.
 
-## 4.2 Models and tuning
+## 5.2 Models and tuning
 
 There is a stratified 80/20 hold-out split (seed 2003). On the 80 % part, `GridSearchCV` runs **stratified 5-fold CV** over three model families, scoring accuracy, precision, recall, F1 and ROC-AUC, with `refit="roc_auc"`. I chose ROC-AUC because the API returns a probability and the decision threshold is a clinical choice. A threshold-free ranking metric is the fair way to compare models.
 
@@ -81,7 +104,7 @@ There is a stratified 80/20 hold-out split (seed 2003). On the 80 % part, `GridS
 | Random Forest | n_estimators ∈ {200, 400}, max_depth ∈ {3, 5, 8, None}, min_samples_leaf ∈ {1, 3, 5}, max_features ∈ {sqrt, 0.5} | 48 |
 | Gradient Boosting | n_estimators ∈ {100, 200}, learning_rate ∈ {0.03, 0.1}, max_depth ∈ {2, 3}, subsample ∈ {0.8, 1.0} | 16 |
 
-## 4.3 Results
+## 5.3 Results
 
 | Model (best params) | CV acc | CV prec | CV rec | **CV ROC-AUC** | Test ROC-AUC | Test acc |
 |---|---|---|---|---|---|---|
@@ -100,7 +123,7 @@ There is a stratified 80/20 hold-out split (seed 2003). On the 80 % part, `GridS
 (iv) it is small and fast, at about 5 to 10 ms per request end to end, including HTTP.
 Gradient Boosting has the highest hold-out *accuracy* at the 0.5 threshold, but on 61 test rows that is a 2-patient difference, which is not significant. The final model is refit on all 303 rows before packaging.
 
-# 5. Experiment tracking (MLflow)
+# 6. Experiment tracking (MLflow)
 
 `heartml.train` logs to MLflow with a SQLite backend (`mlflow.db`), so the model registry is available:
 
@@ -116,14 +139,14 @@ Gradient Boosting has the highest hold-out *accuracy* at the 0.5 threshold, but 
 
 In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow artifact, so every pipeline run's experiments can be downloaded and opened with `mlflow ui`.
 
-# 6. Packaging and reproducibility
+# 7. Packaging and reproducibility
 
 * **Model format:** `models/heart_model.joblib` (the full sklearn pipeline) plus `models/model_meta.json` (family, params, CV and test metrics, threshold, input schema, sklearn and Python versions, training time, MLflow run id). The same model is also stored in MLflow format in the run artifacts.
 * **Environment:** `requirements.txt` pins every direct dependency, including SQLAlchemy and Alembic, after an unpinned SQLAlchemy 2.1 broke MLflow during development. A slim `requirements-serve.txt` reuses the *same* numpy, pandas and scikit-learn pins, so the pickled pipeline loads in the container with identical library versions. Python 3.11 is used locally, in CI and in the image.
 * **Determinism:** one global seed (2003) controls the split, the CV shuffling and the tree models. Re-running training gives identical metrics.
 * **Installable package:** `pyproject.toml` (`heartml`) plus a `Makefile` with `setup / data / eda / train / test / serve / docker-build / kind-deploy` targets.
 
-# 7. CI/CD pipeline and automated testing
+# 8. CI/CD pipeline and automated testing
 
 **Tests (29, pytest):** `tests/test_data.py` covers target binarisation, duplicate removal, range clipping, immutability of the input and the missing-file error. `test_features.py` checks the engineered feature values, NaN propagation, the absence of NaN after preprocessing, the scaling, unseen categories and feature names. `test_model.py` covers metrics, the probability contract, missing optional inputs and joblib round-trip equality. `test_api.py` covers health and readiness, prediction, 422 validation errors, batch, Prometheus exposition, and 503 when no model is loaded. `test_train.py` runs an end-to-end training run on synthetic data inside a temporary sandbox.
 
@@ -141,7 +164,7 @@ In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow 
 
 ![GitHub Actions run: all jobs green](../screenshots/08_github_actions_run.png){width=100%}
 
-# 8. Containerisation and production deployment
+# 9. Containerisation and production deployment
 
 **Docker.** A multi-stage build: the builder stage compiles wheels, and the runtime stage is `python:3.11-slim`. It installs those wheels through a bind mount (so they do not stay in a layer), runs as a non-root UID 10001, has a `HEALTHCHECK` on `/health`, and uses a single uvicorn worker per container so Prometheus counters stay consistent. Kubernetes handles scaling instead.
 
@@ -167,7 +190,7 @@ In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow 
 
 ![Self-heal test: manual drift reverted to the git state](../screenshots/19_argocd_selfheal.png){width=85%}
 
-# 9. Monitoring and logging
+# 10. Monitoring and logging
 
 * **Logging:** an HTTP middleware writes one structured **JSON log line per request** (request id, method, path, status, latency in ms, client) and one per prediction (label and probability). It also returns the `x-request-id` header for tracing. Logs go to stdout, where `kubectl logs` and any cluster log shipper can collect them.
 * **Metrics:** `/metrics` exposes `api_requests_total{method,path,status}`, the `api_request_latency_seconds` histogram, `model_predictions_total{label}`, the `model_disease_probability` histogram and the `model_loaded` gauge.
@@ -180,7 +203,7 @@ In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow 
 
 ![Grafana dashboard under synthetic load (5 % deliberately invalid requests)](../screenshots/16_grafana_dashboard.png){width=100%}
 
-# 10. Architecture and limitations
+# 11. Architecture and limitations
 
 ![End-to-end architecture](../reports/figures/architecture.png){width=100%}
 
