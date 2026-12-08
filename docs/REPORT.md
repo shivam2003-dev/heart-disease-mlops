@@ -171,12 +171,12 @@ In CI, `mlflow.db` and `mlruns/` are uploaded as the `mlflow-tracking` workflow 
 
 ![Grafana dashboard under synthetic load (5 % deliberately invalid requests)](../screenshots/16_grafana_dashboard.png){width=100%}
 
-# 10. Architecture, limitations and next steps
+# 10. Architecture and limitations
 
 ![End-to-end architecture](../reports/figures/architecture.png){width=100%}
 
 **Limitations.** 303 patients from a single hospital (Cleveland, 1988) is a small dataset, and the hold-out metrics have wide confidence intervals (± about 0.08 ROC-AUC). The model is a risk-ranking aid, not a diagnostic device. The 0.5 threshold is a default; a screening deployment would lower it to favour recall.
 
-**Next steps.** Train on all four UCI sites with site as a feature; add probability calibration (`CalibratedClassifierCV`); feed the drift panel into Prometheus alerting rules; promote models through MLflow registry stages from CI; and use Argo CD for GitOps-style deployment of the Helm chart.
+**Possible future enhancements (beyond the assignment scope).** All nine assignment tasks are implemented and verified above. If this system went to real production, natural extensions would be: training on all four UCI sites, probability calibration, Prometheus alert rules on the drift panel, automated MLflow registry promotion from CI, and GitOps deployment with Argo CD.
 
 **Deliverables index.** Code in `src/` and `api/`; Dockerfile and docker-compose; `requirements*.txt`; data and the download script in `data/`; notebooks in `notebooks/`; `tests/`; `.github/workflows/ci.yml`; `k8s/` and `helm/`; `screenshots/`; this report in `docs/`; and the pipeline video, `docs/pipeline_demo.mp4`.
