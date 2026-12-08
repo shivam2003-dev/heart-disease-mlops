@@ -1,0 +1,2 @@
+Heart disease API deployed as release {{ .Release.Name }} in namespace {{ .Release.Namespace }}.
+Test:  curl -s -X POST http://<ingress-host>/predict -H 'content-type: application/json' -d @sample_input.json

@@ -1,0 +1,25 @@
+{
+  "rows_raw": 303,
+  "rows_clean": 303,
+  "missing": {
+    "ca": 4,
+    "thal": 2
+  },
+  "positive_rate": 0.459,
+  "top_corr_with_target": {
+    "thal": 0.526,
+    "ca": 0.46,
+    "exang": 0.432,
+    "oldpeak": 0.425,
+    "thalach": 0.417,
+    "cp": 0.414
+  },
+  "figures": {
+    "class_balance": "/Users/shivamkumar/Desktop/shivam/mlops-bits/heart-disease-mlops/reports/figures/eda_class_balance.png",
+    "histograms": "/Users/shivamkumar/Desktop/shivam/mlops-bits/heart-disease-mlops/reports/figures/eda_numeric_hist.png",
+    "correlation": "/Users/shivamkumar/Desktop/shivam/mlops-bits/heart-disease-mlops/reports/figures/eda_correlation.png",
+    "categorical": "/Users/shivamkumar/Desktop/shivam/mlops-bits/heart-disease-mlops/reports/figures/eda_categorical_rates.png",
+    "boxplots": "/Users/shivamkumar/Desktop/shivam/mlops-bits/heart-disease-mlops/reports/figures/eda_boxplots.png",
+    "missing": "/Users/shivamkumar/Desktop/shivam/mlops-bits/heart-disease-mlops/reports/figures/eda_missing.png"
+  }
+}

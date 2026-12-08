@@ -1,0 +1,8 @@
+{"records": [
+ {"age": 63, "sex": 1, "cp": 4, "trestbps": 150, "chol": 280, "fbs": 0, "restecg": 2,
+  "thalach": 118, "exang": 1, "oldpeak": 2.6, "slope": 2, "ca": 2, "thal": 7},
+ {"age": 41, "sex": 0, "cp": 2, "trestbps": 126, "chol": 220, "fbs": 0, "restecg": 0,
+  "thalach": 172, "exang": 0, "oldpeak": 0.0, "slope": 1, "ca": 0, "thal": 3},
+ {"age": 55, "sex": 1, "cp": 3, "trestbps": 132, "chol": 247, "fbs": 1, "restecg": 0,
+  "thalach": 143, "exang": 0, "oldpeak": 1.0, "slope": 2, "ca": null, "thal": null}
+]}

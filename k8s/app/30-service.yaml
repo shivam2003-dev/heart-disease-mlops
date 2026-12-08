@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: heart-api
+  namespace: heart-mlops
+  labels: {app: heart-api}
+spec:
+  type: ClusterIP
+  selector: {app: heart-api}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+# LoadBalancer variant – gets an external IP on EKS/GKE/AKS (or Docker Desktop / minikube tunnel).
+apiVersion: v1
+kind: Service
+metadata:
+  name: heart-api-lb
+  namespace: heart-mlops
+  labels: {app: heart-api}
+spec:
+  type: LoadBalancer
+  selector: {app: heart-api}
+  ports:
+    - {name: http, port: 80, targetPort: http}

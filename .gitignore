@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+mlruns/
+mlartifacts/
+mlflow.db
+.kube/
+*.log
+.DS_Store
+.ipynb_checkpoints/

@@ -1,0 +1,61 @@
+{
+  "model_family": "logreg",
+  "model_version": "1.0.0",
+  "mlflow_run_id": "27dc86851de245c197b0bcf3939d9cc9",
+  "best_params": {
+    "C": 0.1,
+    "class_weight": "balanced",
+    "penalty": "l2"
+  },
+  "cv_metrics": {
+    "accuracy": 0.8472789115646258,
+    "precision": 0.8439186900056466,
+    "recall": 0.8201581027667985,
+    "f1": 0.8313956844189402,
+    "roc_auc": 0.922847764152112
+  },
+  "test_metrics": {
+    "accuracy": 0.7868852459016393,
+    "precision": 0.7586206896551724,
+    "recall": 0.7857142857142857,
+    "f1": 0.7719298245614035,
+    "roc_auc": 0.8820346320346321
+  },
+  "comparison": {
+    "logreg": {
+      "cv_roc_auc": 0.922847764152112,
+      "test_roc_auc": 0.8820346320346321,
+      "test_accuracy": 0.7868852459016393
+    },
+    "random_forest": {
+      "cv_roc_auc": 0.9188422688422688,
+      "test_roc_auc": 0.8733766233766234,
+      "test_accuracy": 0.7868852459016393
+    },
+    "gradient_boosting": {
+      "cv_roc_auc": 0.9159842572886051,
+      "test_roc_auc": 0.8484848484848484,
+      "test_accuracy": 0.819672131147541
+    }
+  },
+  "input_features": [
+    "age",
+    "trestbps",
+    "chol",
+    "thalach",
+    "oldpeak",
+    "ca",
+    "sex",
+    "cp",
+    "fbs",
+    "restecg",
+    "exang",
+    "slope",
+    "thal"
+  ],
+  "threshold": 0.5,
+  "trained_at": "2026-12-08T13:26:41+00:00",
+  "sklearn_version": "1.6.1",
+  "python_version": "3.11.13",
+  "n_train_rows": 303
+}

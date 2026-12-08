@@ -1,0 +1,8 @@
+apiVersion: v2
+name: heart-disease-api
+description: FastAPI heart-disease risk classifier (UCI Cleveland) with Prometheus metrics
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+maintainers:
+  - name: shivam2003-dev
