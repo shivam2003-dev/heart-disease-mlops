@@ -1,7 +1,7 @@
 ---
 title: "MLOps Assignment 01: Heart Disease Risk Prediction, from EDA to a Monitored Kubernetes API"
 subtitle: "Machine Learning Operations (AIMLCZG523)"
-author: "GitHub: shivam2003-dev · Name: ____________ · BITS ID: ____________"
+author: "SHIVAM KUMAR · Student · GitHub: shivam2003-dev"
 date: "December 2026"
 ---
 

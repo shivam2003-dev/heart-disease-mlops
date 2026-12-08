@@ -2,6 +2,8 @@
 
 [![ci-cd](https://github.com/shivam2003-dev/heart-disease-mlops/actions/workflows/ci.yml/badge.svg)](https://github.com/shivam2003-dev/heart-disease-mlops/actions/workflows/ci.yml)
 
+**Author:** SHIVAM KUMAR (Student) · GitHub [shivam2003-dev](https://github.com/shivam2003-dev)
+
 MLOps (AIMLCZG523) Assignment 01. This repo trains a classifier on the **UCI Heart Disease (Cleveland)** dataset, tracks the experiments in **MLflow**, and serves the model from a **FastAPI** app in a **Docker** image. The image is deployed with **Helm** to a local **Kubernetes (kind)** cluster behind an **Ingress**. **GitHub Actions** runs CI/CD, and **Prometheus + Grafana** handle monitoring.
 
 ![architecture](reports/figures/architecture.png)
